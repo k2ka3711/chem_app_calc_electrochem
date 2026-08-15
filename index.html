@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>電池・電気分解 量的関係マスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .feedback-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8rem;
+            font-weight: bold;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .feedback-correct {
+            color: #22c55e; /* green-500 */
+            animation: popFeedback 0.8s ease-out forwards;
+        }
+        .feedback-incorrect {
+            color: #ef4444; /* red-500 */
+            animation: popFeedback 0.8s ease-out forwards;
+        }
+        @keyframes popFeedback {
+            0% { opacity: 0; transform: scale(0.5); }
+            20% { opacity: 0.9; transform: scale(1.1); }
+            80% { opacity: 0.9; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.2); }
+        }
+        .btn-option {
+            transition: all 0.2s;
+        }
+        .btn-option:hover {
+            transform: scale(1.02);
+        }
+        .btn-option:active {
+            transform: scale(0.98);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        /* Custom Scrollbar for review container */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-green-600 text-white shadow-md p-4 text-center">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-wider">電池・電気分解 量的関係マスター</h1>
+        <p class="text-green-100 text-sm mt-1">暗算で解ける！化学計算トレーニング</p>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex items-center justify-center p-4 relative overflow-hidden">
+        
+        <!-- Screen 1: Menu -->
+        <div id="screen-menu" class="w-full max-w-4xl glass-panel rounded-2xl shadow-xl p-6 md:p-8 fade-in">
+            <h2 class="text-xl font-bold text-green-700 mb-6 text-center border-b-2 border-green-200 pb-2">モード選択</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Category A -->
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-lg text-blue-600 mb-3 flex items-center">
+                        <span class="w-2 h-6 bg-blue-500 rounded-full mr-2"></span> 基本 (A, s, C)
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="startGame('m1')" class="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>1. Aとs から C</span>
+                            <span id="score-m1" class="text-xs text-gray-500 group-hover:text-blue-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m2')" class="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>2. Cとs から A</span>
+                            <span id="score-m2" class="text-xs text-gray-500 group-hover:text-blue-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m3')" class="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>3. CとA から s</span>
+                            <span id="score-m3" class="text-xs text-gray-500 group-hover:text-blue-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m4')" class="w-full text-left px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg transition-colors shadow flex justify-between items-center">
+                            <span>★ 基本・総合</span>
+                            <span id="score-m4" class="text-xs text-blue-100">未プレイ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category B -->
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-lg text-orange-600 mb-3 flex items-center">
+                        <span class="w-2 h-6 bg-orange-500 rounded-full mr-2"></span> 電気量と電子 (C, mol)
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="startGame('m5')" class="w-full text-left px-4 py-3 bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>5. C から e⁻(mol)</span>
+                            <span id="score-m5" class="text-xs text-gray-500 group-hover:text-orange-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m6')" class="w-full text-left px-4 py-3 bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>6. e⁻(mol) から C</span>
+                            <span id="score-m6" class="text-xs text-gray-500 group-hover:text-orange-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m7')" class="w-full text-left px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg transition-colors shadow flex justify-between items-center">
+                            <span>★ 電子・総合</span>
+                            <span id="score-m7" class="text-xs text-orange-100">未プレイ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category C -->
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-lg text-purple-600 mb-3 flex items-center">
+                        <span class="w-2 h-6 bg-purple-500 rounded-full mr-2"></span> 電気量と物質 (C, mol)
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="startGame('m8')" class="w-full text-left px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>8. C から 物質(mol)</span>
+                            <span id="score-m8" class="text-xs text-gray-500 group-hover:text-purple-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m9')" class="w-full text-left px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>9. 物質(mol) から C</span>
+                            <span id="score-m9" class="text-xs text-gray-500 group-hover:text-purple-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m10')" class="w-full text-left px-4 py-3 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-lg transition-colors shadow flex justify-between items-center">
+                            <span>★ C・物質 総合</span>
+                            <span id="score-m10" class="text-xs text-purple-100">未プレイ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category D -->
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-lg text-red-600 mb-3 flex items-center">
+                        <span class="w-2 h-6 bg-red-500 rounded-full mr-2"></span> 実践 (A, s, 物質mol)
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="startGame('m11')" class="w-full text-left px-4 py-3 bg-red-50 hover:bg-red-100 text-red-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>11. A,s から 物質(mol)</span>
+                            <span id="score-m11" class="text-xs text-gray-500 group-hover:text-red-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m12')" class="w-full text-left px-4 py-3 bg-red-50 hover:bg-red-100 text-red-800 rounded-lg transition-colors flex justify-between items-center group">
+                            <span>12. 物質(mol),A から s</span>
+                            <span id="score-m12" class="text-xs text-gray-500 group-hover:text-red-600">未プレイ</span>
+                        </button>
+                        <button onclick="startGame('m13')" class="w-full text-left px-4 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition-colors shadow flex justify-between items-center">
+                            <span>★ 実践・総合</span>
+                            <span id="score-m13" class="text-xs text-red-100">未プレイ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Game -->
+        <div id="screen-game" class="w-full max-w-2xl hidden glass-panel rounded-2xl shadow-xl p-6 md:p-8 relative">
+            <!-- 現在のモード表示 -->
+            <div id="current-mode-display" class="text-center text-sm font-bold text-green-700 mb-4 bg-green-50 py-2 rounded-full border border-green-200 shadow-sm"></div>
+
+            <!-- Feedback Animation Area -->
+            <div id="feedback-area" class="feedback-overlay"></div>
+
+            <div class="flex justify-between items-center mb-6">
+                <div class="bg-green-100 text-green-800 px-4 py-2 rounded-full font-bold">
+                    問題 <span id="q-number">1</span>/5
+                </div>
+                <div class="text-2xl font-mono font-bold text-gray-700 w-24 text-right" id="timer-display">
+                    00.0s
+                </div>
+            </div>
+
+            <!-- Hint Panels -->
+            <div id="hint-panel" class="mb-6 space-y-2 hidden">
+                <div id="hint-faraday" class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-2 rounded-lg text-sm flex items-center hidden">
+                    <span class="font-bold mr-2">ファラデー定数:</span> F = 9.65 &times; 10<sup>4</sup> C/mol
+                </div>
+                <div id="hint-reaction" class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-2 rounded-lg text-sm flex items-center hidden">
+                    <span class="font-bold mr-2">半反応式:</span> <span id="reaction-eq-text"></span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow-inner border border-gray-100 mb-8 min-h-[120px] flex items-center justify-center text-center">
+                <h3 id="question-text" class="text-lg md:text-xl font-medium leading-relaxed"></h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="options-container">
+                <!-- Options injected here -->
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button onclick="quitGame()" class="text-gray-400 hover:text-gray-600 text-sm underline">プレイを中止してメニューに戻る</button>
+            </div>
+        </div>
+
+        <!-- Screen 3: Result -->
+        <div id="screen-result" class="w-full max-w-4xl hidden glass-panel rounded-2xl shadow-xl p-6 md:p-8 flex flex-col md:flex-row gap-8">
+            <!-- Left Side: Score & Actions -->
+            <div class="w-full md:w-1/3 flex flex-col justify-center text-center">
+                <h2 class="text-3xl font-bold text-green-600 mb-2">結果発表</h2>
+                <p id="result-mode-name" class="text-gray-500 mb-6 text-sm"></p>
+                
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+                    <div class="text-5xl font-bold mb-2">
+                        <span id="result-correct" class="text-blue-600">5</span> <span class="text-2xl text-gray-400">/ 5</span>
+                    </div>
+                    <p class="text-gray-600">正解</p>
+                    
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <div class="text-3xl font-mono font-bold text-gray-700">
+                            <span id="result-time">12.5</span><span class="text-lg">s</span>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-1">クリアタイム</p>
+                    </div>
+                </div>
+
+                <div id="new-record-msg" class="hidden text-orange-500 font-bold mb-6 animate-pulse">
+                    ★ ベストスコア更新！ ★
+                </div>
+
+                <div class="space-y-3 mt-auto">
+                    <button onclick="showMenu()" class="w-full py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl transition-colors">
+                        メニューに戻る
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Side: Review -->
+            <div class="w-full md:w-2/3 bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6 flex flex-col h-[60vh] md:h-[70vh] max-h-[600px]">
+                <h3 class="font-bold text-lg text-gray-700 mb-4 border-b-2 border-green-200 pb-2 flex-shrink-0 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    今回の振り返り
+                </h3>
+                <div id="review-container" class="overflow-y-auto pr-3 space-y-4 flex-grow custom-scrollbar">
+                    <!-- Reviews injected here -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Calculator Widget -->
+    <div id="calculator-widget" class="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+        <!-- Calculator Panel -->
+        <div id="calc-panel" class="hidden bg-gray-800 text-white p-4 rounded-xl shadow-2xl mb-3 w-56 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs text-gray-400 font-bold">電卓</span>
+                <button onclick="toggleCalc()" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div id="calc-display" class="bg-gray-100 text-right text-gray-900 p-2 rounded mb-3 h-10 flex items-center justify-end overflow-hidden font-mono text-lg shadow-inner">0</div>
+            <div class="grid grid-cols-4 gap-2 font-mono font-bold text-sm">
+                <button onclick="calcPress('C')" class="col-span-2 bg-red-500 hover:bg-red-400 text-white p-2 rounded shadow transition-colors">C</button>
+                <button onclick="calcPress('CE')" class="bg-orange-500 hover:bg-orange-400 text-white p-2 rounded shadow transition-colors">CE</button>
+                <button onclick="calcPress('/')" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded shadow transition-colors">&divide;</button>
+                
+                <button onclick="calcPress('7')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">7</button>
+                <button onclick="calcPress('8')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">8</button>
+                <button onclick="calcPress('9')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">9</button>
+                <button onclick="calcPress('*')" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded shadow transition-colors">&times;</button>
+                
+                <button onclick="calcPress('4')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">4</button>
+                <button onclick="calcPress('5')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">5</button>
+                <button onclick="calcPress('6')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">6</button>
+                <button onclick="calcPress('-')" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded shadow transition-colors">-</button>
+                
+                <button onclick="calcPress('1')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">1</button>
+                <button onclick="calcPress('2')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">2</button>
+                <button onclick="calcPress('3')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">3</button>
+                <button onclick="calcPress('+')" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded shadow transition-colors">+</button>
+                
+                <button onclick="calcPress('0')" class="col-span-2 bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">0</button>
+                <button onclick="calcPress('.')" class="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded shadow transition-colors">.</button>
+                <button onclick="calcPress('=')" class="bg-green-600 hover:bg-green-500 text-white p-2 rounded shadow transition-colors">=</button>
+            </div>
+        </div>
+        <!-- Toggle Button -->
+        <button onclick="toggleCalc()" class="bg-gray-800 hover:bg-gray-700 text-white rounded-full p-4 shadow-xl flex items-center justify-center transition-transform hover:scale-105 active:scale-95 border-2 border-gray-600" title="電卓を開く">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // --- 状態管理 ---
+        let currentMode = '';
+        let currentQuestion = 1;
+        let correctCount = 0;
+        let usedQuestions = new Set();
+        let currentQuestionData = null;
+        let gameHistory = []; // 振り返り用の履歴保存配列
+        
+        // タイマー関連
+        let startTime = 0;
+        let timerInterval = null;
+        let totalTime = 0;
+
+        // ハイスコア保存用 (In-Memory)
+        const bestScores = {};
+
+        // --- データ定義 ---
+        const MODE_NAMES = {
+            m1: '1. Aとs から C',
+            m2: '2. Cとs から A',
+            m3: '3. CとA から s',
+            m4: '★ 基本・総合',
+            m5: '5. C から e⁻(mol)',
+            m6: '6. e⁻(mol) から C',
+            m7: '★ 電子・総合',
+            m8: '8. C から 物質(mol)',
+            m9: '9. 物質(mol) から C',
+            m10: '★ C・物質 総合',
+            m11: '11. A,s から 物質(mol)',
+            m12: '12. 物質(mol),A から s',
+            m13: '★ 実践・総合'
+        };
+
+        const REACTIONS = [
+            { eq: "Ag<sup>+</sup> + e<sup>-</sup> &rarr; Ag", v: 1, name: "銀(Ag)" },
+            { eq: "Cu<sup>2+</sup> + 2e<sup>-</sup> &rarr; Cu", v: 2, name: "銅(Cu)" },
+            { eq: "2H<sup>+</sup> + 2e<sup>-</sup> &rarr; H<sub>2</sub>", v: 2, name: "水素(H<sub>2</sub>)" },
+            { eq: "2Cl<sup>-</sup> &rarr; Cl<sub>2</sub> + 2e<sup>-</sup>", v: 2, name: "塩素(Cl<sub>2</sub>)" },
+            { eq: "2H<sub>2</sub>O &rarr; O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>-</sup>", v: 4, name: "酸素(O<sub>2</sub>)" }
+        ];
+
+        const CURRENT_PATTERNS = [
+            { A: 9.65, s: 1000, C: 9650, e_mol: 0.1 },
+            { A: 1.93, s: 1000, C: 1930, e_mol: 0.02 },
+            { A: 3.86, s: 1000, C: 3860, e_mol: 0.04 },
+            { A: 5.0, s: 1930, C: 9650, e_mol: 0.1 },
+            { A: 10.0, s: 965, C: 9650, e_mol: 0.1 },
+            { A: 2.0, s: 4825, C: 9650, e_mol: 0.1 },
+            { A: 9.65, s: 2000, C: 19300, e_mol: 0.2 },
+            { A: 1.93, s: 5000, C: 9650, e_mol: 0.1 },
+            { A: 1.0, s: 9650, C: 9650, e_mol: 0.1 },
+            { A: 0.5, s: 1930, C: 965, e_mol: 0.01 },
+            { A: 9.65, s: 500, C: 4825, e_mol: 0.05 },
+            { A: 5.0, s: 965, C: 4825, e_mol: 0.05 }
+        ];
+
+        // --- ユーティリティ関数 ---
+        function randomChoice(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function formatNumber(num) {
+            // Fix floating point issues
+            return Number(num.toPrecision(4)).toString();
+        }
+
+        function formatSci(num, unit = "") {
+            if (num === 0) return `0 ${unit}`.trim();
+            if (num >= 1000 || num <= 0.001) {
+                let exp = Math.floor(Math.log10(num));
+                let man = num / Math.pow(10, exp);
+                man = Number(man.toPrecision(3));
+                return `${man} &times; 10<sup>${exp}</sup> ${unit}`.trim();
+            }
+            return `${formatNumber(num)} ${unit}`.trim();
+        }
+
+        function generateWrongAnswers(correctValue, isSciFormat = false, unit = "", valency = 1) {
+            let wrongs = new Set();
+            let correctStr = isSciFormat ? formatSci(correctValue, unit) : formatNumber(correctValue) + " " + unit;
+            
+            // Typical mistakes
+            let candidates = [
+                correctValue * 10,
+                correctValue / 10,
+                correctValue * 2,
+                correctValue / 2
+            ];
+            
+            if (valency > 1) {
+                candidates.push(correctValue * valency);
+                candidates.push(correctValue / valency);
+            }
+            
+            // Faraday related mistakes (e.g. forgot 96500)
+            candidates.push(correctValue * 9.65);
+            candidates.push(correctValue / 9.65);
+
+            for (let c of candidates) {
+                if (c <= 0) continue;
+                let s = isSciFormat ? formatSci(c, unit) : formatNumber(c) + " " + unit;
+                if (s !== correctStr) wrongs.add(s);
+            }
+
+            let arr = Array.from(wrongs);
+            arr = shuffle(arr);
+            
+            // Fallback randoms if not enough
+            let fallbacks = [0.1, 0.2, 0.5, 4, 5, 20];
+            let i = 0;
+            while(arr.length < 3) {
+                let v = correctValue * fallbacks[i % fallbacks.length];
+                let s = isSciFormat ? formatSci(v, unit) : formatNumber(v) + " " + unit;
+                if (s !== correctStr && !arr.includes(s)) arr.push(s);
+                i++;
+            }
+
+            return arr.slice(0, 3);
+        }
+
+        // --- 問題生成ロジック ---
+        function createQuestionData(modeId) {
+            // Handle composite modes
+            if (modeId === 'm4') return createQuestionData(randomChoice(['m1', 'm2', 'm3']));
+            if (modeId === 'm7') return createQuestionData(randomChoice(['m5', 'm6']));
+            if (modeId === 'm10') return createQuestionData(randomChoice(['m8', 'm9']));
+            if (modeId === 'm13') return createQuestionData(randomChoice(['m11', 'm12']));
+
+            let qHTML = "";
+            let ansValue = 0;
+            let isSci = false;
+            let unit = "";
+            let valency = 1;
+            let showF = false;
+            let reactionEq = null;
+            let explanation = ""; // 解説用の文字列
+
+            switch(modeId) {
+                case 'm1': // A, s -> C
+                    {
+                        let A = randomChoice([0.5, 1.0, 2.0, 3.0, 5.0, 10.0]);
+                        let s = randomChoice([10, 20, 30, 50, 100, 200, 500]);
+                        ansValue = A * s;
+                        unit = "C";
+                        isSci = (ansValue >= 1000);
+                        qHTML = `電流 <b>${A} A</b> を <b>${s} 秒間</b> 流したときの電気量(C)はいくらか。`;
+                        explanation = `電気量(C) = 電流(${A} A) &times; 時間(${s} 秒) = <b>${formatSci(ansValue, "C")}</b>`;
+                    }
+                    break;
+                case 'm2': // C, s -> A
+                    {
+                        let A = randomChoice([0.5, 1.0, 2.0, 3.0, 5.0, 10.0]);
+                        let s = randomChoice([10, 20, 30, 50, 100, 200, 500]);
+                        let C = A * s;
+                        ansValue = A;
+                        unit = "A";
+                        isSci = false;
+                        qHTML = `電気量 <b>${C} C</b> を得るために、<b>${s} 秒間</b> 通電した。このときの電流(A)はいくらか。`;
+                        explanation = `電流(A) = 電気量(${C} C) &divide; 時間(${s} 秒) = <b>${ansValue} A</b>`;
+                    }
+                    break;
+                case 'm3': // C, A -> s
+                    {
+                        let A = randomChoice([0.5, 1.0, 2.0, 3.0, 5.0, 10.0]);
+                        let s = randomChoice([10, 20, 30, 50, 100, 200, 500]);
+                        let C = A * s;
+                        ansValue = s;
+                        unit = "秒";
+                        isSci = false;
+                        qHTML = `電流 <b>${A} A</b> で電気量 <b>${C} C</b> を得るための通電時間(s)はいくらか。`;
+                        explanation = `時間(秒) = 電気量(${C} C) &divide; 電流(${A} A) = <b>${ansValue} 秒</b>`;
+                    }
+                    break;
+                case 'm5': // C -> mol(e-)
+                    {
+                        let mol = randomChoice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5]);
+                        let C = mol * 96500;
+                        ansValue = mol;
+                        unit = "mol";
+                        isSci = false;
+                        showF = true;
+                        qHTML = `電気量 <b>${formatSci(C, "C")}</b> が流れたとき、移動した電子の物質量は何 mol か。`;
+                        explanation = `電子の物質量(mol) = 電気量(${formatSci(C, "C")}) &divide; ファラデー定数(9.65 &times; 10<sup>4</sup> C/mol) = <b>${ansValue} mol</b>`;
+                    }
+                    break;
+                case 'm6': // mol(e-) -> C
+                    {
+                        let mol = randomChoice([0.01, 0.02, 0.05, 0.1, 0.2, 0.5]);
+                        ansValue = mol * 96500;
+                        unit = "C";
+                        isSci = true;
+                        showF = true;
+                        qHTML = `電子 <b>${mol} mol</b> が移動したときの電気量(C)はいくらか。`;
+                        explanation = `電気量(C) = 電子の物質量(${mol} mol) &times; ファラデー定数(9.65 &times; 10<sup>4</sup> C/mol) = <b>${formatSci(ansValue, "C")}</b>`;
+                    }
+                    break;
+                case 'm8': // C -> mol(物)
+                    {
+                        let r = randomChoice(REACTIONS);
+                        let sub_mol = randomChoice([0.01, 0.02, 0.05, 0.1, 0.2]);
+                        let e_mol = sub_mol * r.v;
+                        let C = e_mol * 96500;
+                        ansValue = sub_mol;
+                        unit = "mol";
+                        valency = r.v;
+                        showF = true;
+                        reactionEq = r.eq;
+                        qHTML = `<b>${formatSci(C, "C")}</b> の電気量を流して電気分解を行った。<br>このとき生成（または反応）する <b>${r.name}</b> の物質量は何 mol か。`;
+                        explanation = `1. 流れた電子の物質量 = ${formatSci(C, "C")} &divide; (9.65 &times; 10<sup>4</sup> C/mol) = ${formatNumber(e_mol)} mol<br>2. 半反応式より、${r.name} 1mol の反応に電子 ${r.v}mol が必要なので:<br>&nbsp;&nbsp;&nbsp;${r.name}の物質量 = ${formatNumber(e_mol)} mol &divide; ${r.v} = <b>${formatNumber(ansValue)} mol</b>`;
+                    }
+                    break;
+                case 'm9': // mol(物) -> C
+                    {
+                        let r = randomChoice(REACTIONS);
+                        let sub_mol = randomChoice([0.01, 0.02, 0.05, 0.1, 0.2]);
+                        let e_mol = sub_mol * r.v;
+                        ansValue = e_mol * 96500;
+                        unit = "C";
+                        isSci = true;
+                        valency = r.v;
+                        showF = true;
+                        reactionEq = r.eq;
+                        qHTML = `<b>${r.name}</b> を <b>${sub_mol} mol</b> 生成（または反応）させるために必要な電気量(C)はいくらか。`;
+                        explanation = `1. 半反応式より、${r.name} 1mol の反応に電子 ${r.v}mol が必要なので:<br>&nbsp;&nbsp;&nbsp;必要な電子の物質量 = ${sub_mol} mol &times; ${r.v} = ${formatNumber(e_mol)} mol<br>2. 電気量(C) = ${formatNumber(e_mol)} mol &times; (9.65 &times; 10<sup>4</sup> C/mol) = <b>${formatSci(ansValue, "C")}</b>`;
+                    }
+                    break;
+                case 'm11': // A, s -> mol(物)
+                    {
+                        let r = randomChoice(REACTIONS);
+                        let p = randomChoice(CURRENT_PATTERNS);
+                        ansValue = p.e_mol / r.v;
+                        unit = "mol";
+                        valency = r.v;
+                        showF = true;
+                        reactionEq = r.eq;
+                        qHTML = `<b>${p.A} A</b> の電流を <b>${p.s} 秒間</b> 流して電気分解を行った。<br>このとき生成（または反応）する <b>${r.name}</b> の物質量は何 mol か。`;
+                        explanation = `1. 電気量(C) = ${p.A} A &times; ${p.s} 秒 = ${p.C} C<br>2. 流れた電子の物質量 = ${p.C} C &divide; (9.65 &times; 10<sup>4</sup> C/mol) = ${p.e_mol} mol<br>3. 半反応式より、${r.name} 1mol の反応に電子 ${r.v}mol が必要なので:<br>&nbsp;&nbsp;&nbsp;${r.name}の物質量 = ${p.e_mol} mol &divide; ${r.v} = <b>${formatNumber(ansValue)} mol</b>`;
+                    }
+                    break;
+                case 'm12': // mol(物), A -> s
+                    {
+                        let r = randomChoice(REACTIONS);
+                        let p = randomChoice(CURRENT_PATTERNS);
+                        let target_mol = p.e_mol / r.v;
+                        ansValue = p.s;
+                        unit = "秒";
+                        valency = r.v;
+                        showF = true;
+                        reactionEq = r.eq;
+                        qHTML = `<b>${r.name}</b> を <b>${formatNumber(target_mol)} mol</b> 生成（または反応）させたい。<br><b>${p.A} A</b> の電流を用いる場合、通電時間は何秒必要か。`;
+                        explanation = `1. 半反応式より、${r.name} 1mol の反応に電子 ${r.v}mol が必要なので:<br>&nbsp;&nbsp;&nbsp;必要な電子の物質量 = ${formatNumber(target_mol)} mol &times; ${r.v} = ${p.e_mol} mol<br>2. 電気量(C) = ${p.e_mol} mol &times; (9.65 &times; 10<sup>4</sup> C/mol) = ${p.C} C<br>3. 通電時間(s) = ${p.C} C &divide; ${p.A} A = <b>${p.s} 秒</b>`;
+                    }
+                    break;
+            }
+
+            let correctStr = isSci ? formatSci(ansValue, unit) : formatNumber(ansValue) + " " + unit;
+            let options = generateWrongAnswers(ansValue, isSci, unit, valency);
+            options.push(correctStr);
+            options = shuffle(options);
+            let correctIndex = options.indexOf(correctStr);
+
+            return {
+                qHTML,
+                options,
+                correctIndex,
+                showF,
+                reactionEq,
+                explanation // 解説を保持
+            };
+        }
+
+        function generateUniqueQuestion() {
+            let maxTries = 20;
+            for(let i=0; i<maxTries; i++) {
+                let q = createQuestionData(currentMode);
+                if (!usedQuestions.has(q.qHTML)) {
+                    usedQuestions.add(q.qHTML);
+                    return q;
+                }
+            }
+            // 万が一重複避けられなかったらそのまま返す
+            return createQuestionData(currentMode);
+        }
+
+        // --- UI 操作 ---
+        function switchScreen(screenId) {
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            
+            const target = document.getElementById(screenId);
+            target.classList.remove('hidden');
+            
+            // 再生アニメーションのためクラスをつけ直す
+            target.classList.remove('fade-in');
+            void target.offsetWidth; // trigger reflow
+            target.classList.add('fade-in');
+        }
+
+        function showMenu() {
+            updateMenuScores();
+            switchScreen('screen-menu');
+        }
+
+        function startGame(modeId) {
+            currentMode = modeId;
+            currentQuestion = 1;
+            correctCount = 0;
+            usedQuestions.clear();
+            gameHistory = []; // 履歴をリセット
+            
+            // 現在のモード名を表示
+            document.getElementById('current-mode-display').innerText = MODE_NAMES[modeId];
+            
+            switchScreen('screen-game');
+            startTimer();
+            loadNextQuestion();
+        }
+
+        function quitGame() {
+            stopTimer();
+            showMenu();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            document.getElementById('timer-display').innerText = "00.0s";
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                let current = (Date.now() - startTime) / 1000;
+                document.getElementById('timer-display').innerText = current.toFixed(1) + "s";
+            }, 100);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            totalTime = (Date.now() - startTime) / 1000;
+            document.getElementById('timer-display').innerText = totalTime.toFixed(1) + "s";
+        }
+
+        function loadNextQuestion() {
+            document.getElementById('q-number').innerText = currentQuestion;
+            currentQuestionData = generateUniqueQuestion();
+            
+            // Setup Hint Panels
+            const hintPanel = document.getElementById('hint-panel');
+            const fPanel = document.getElementById('hint-faraday');
+            const rPanel = document.getElementById('hint-reaction');
+            const rEqText = document.getElementById('reaction-eq-text');
+            
+            hintPanel.classList.add('hidden');
+            fPanel.classList.add('hidden');
+            rPanel.classList.add('hidden');
+
+            if (currentQuestionData.showF || currentQuestionData.reactionEq) {
+                hintPanel.classList.remove('hidden');
+                if (currentQuestionData.showF) fPanel.classList.remove('hidden');
+                if (currentQuestionData.reactionEq) {
+                    rPanel.classList.remove('hidden');
+                    rEqText.innerHTML = currentQuestionData.reactionEq;
+                }
+            }
+
+            // Setup Question & Options
+            document.getElementById('question-text').innerHTML = currentQuestionData.qHTML;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            currentQuestionData.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option w-full py-4 px-6 bg-white hover:bg-green-50 border-2 border-gray-200 hover:border-green-400 rounded-xl font-bold text-lg text-gray-700 shadow-sm flex items-center justify-center';
+                btn.innerHTML = opt;
+                btn.onclick = () => handleAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function showFeedback(isCorrect) {
+            const fb = document.getElementById('feedback-area');
+            fb.innerHTML = isCorrect ? '〇' : '×';
+            fb.className = 'feedback-overlay ' + (isCorrect ? 'feedback-correct' : 'feedback-incorrect');
+            // Remove animation class after it finishes to allow re-trigger
+            setTimeout(() => {
+                fb.className = 'feedback-overlay';
+                fb.innerHTML = '';
+            }, 800);
+        }
+
+        function handleAnswer(selectedIndex) {
+            // Disable buttons temporarily
+            const buttons = document.querySelectorAll('.btn-option');
+            buttons.forEach(b => b.disabled = true);
+
+            const isCorrect = (selectedIndex === currentQuestionData.correctIndex);
+            if (isCorrect) correctCount++;
+            
+            // 履歴に保存
+            gameHistory.push({
+                qHTML: currentQuestionData.qHTML,
+                selected: currentQuestionData.options[selectedIndex],
+                correct: currentQuestionData.options[currentQuestionData.correctIndex],
+                isCorrect: isCorrect,
+                explanation: currentQuestionData.explanation
+            });
+
+            // Highlight answers
+            buttons[currentQuestionData.correctIndex].classList.remove('bg-white', 'border-gray-200');
+            buttons[currentQuestionData.correctIndex].classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+            
+            if (!isCorrect) {
+                buttons[selectedIndex].classList.remove('bg-white', 'border-gray-200');
+                buttons[selectedIndex].classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+            }
+
+            showFeedback(isCorrect);
+
+            setTimeout(() => {
+                if (currentQuestion >= 5) {
+                    finishGame();
+                } else {
+                    currentQuestion++;
+                    loadNextQuestion();
+                }
+            }, 800);
+        }
+
+        function finishGame() {
+            stopTimer();
+            switchScreen('screen-result');
+            
+            document.getElementById('result-mode-name').innerText = MODE_NAMES[currentMode];
+            document.getElementById('result-correct').innerText = correctCount;
+            
+            // Score color based on result
+            const cr = document.getElementById('result-correct');
+            cr.className = correctCount === 5 ? 'text-green-600' : (correctCount >= 3 ? 'text-blue-600' : 'text-red-600');
+
+            document.getElementById('result-time').innerText = totalTime.toFixed(1);
+
+            // Record Best Score
+            let isNewRecord = false;
+            if (!bestScores[currentMode]) {
+                bestScores[currentMode] = { correct: correctCount, time: totalTime };
+                isNewRecord = true;
+            } else {
+                const prev = bestScores[currentMode];
+                if (correctCount > prev.correct || (correctCount === prev.correct && totalTime < prev.time)) {
+                    bestScores[currentMode] = { correct: correctCount, time: totalTime };
+                    isNewRecord = true;
+                }
+            }
+
+            const msg = document.getElementById('new-record-msg');
+            if (isNewRecord && correctCount > 0) {
+                msg.classList.remove('hidden');
+            } else {
+                msg.classList.add('hidden');
+            }
+
+            // 振り返りリストの生成
+            const rc = document.getElementById('review-container');
+            rc.innerHTML = '';
+            gameHistory.forEach((item, i) => {
+                const isCorrect = item.isCorrect;
+                const selBg = isCorrect ? 'bg-green-50' : 'bg-red-50';
+                const selText = isCorrect ? 'text-green-800' : 'text-red-800';
+                const selMark = isCorrect ? '〇' : '×';
+                
+                const div = document.createElement('div');
+                div.className = 'bg-gray-50 border border-gray-200 rounded-lg p-4 text-left shadow-sm';
+                div.innerHTML = `
+                    <p class="font-bold text-gray-700 text-sm mb-3 border-b border-gray-200 pb-2 leading-relaxed">
+                        <span class="text-green-600 mr-1">Q${i+1}.</span> ${item.qHTML}
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mb-3">
+                        <div class="${selBg} ${selText} p-3 rounded border border-opacity-30 border-current flex flex-col justify-center">
+                            <span class="text-xs opacity-75 mb-1">あなたの解答 (${selMark})</span>
+                            <span class="font-bold text-base leading-none">${item.selected}</span>
+                        </div>
+                        <div class="bg-green-50 text-green-800 p-3 rounded border border-green-200 flex flex-col justify-center">
+                            <span class="text-xs opacity-75 mb-1">正解</span>
+                            <span class="font-bold text-base leading-none">${item.correct}</span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-700 bg-blue-50 border border-blue-100 p-3 rounded">
+                        <span class="font-bold text-blue-800 flex items-center mb-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            解説・計算過程
+                        </span>
+                        <div class="mt-1 leading-relaxed opacity-90">${item.explanation}</div>
+                    </div>
+                `;
+                rc.appendChild(div);
+            });
+        }
+
+        function updateMenuScores() {
+            for (let i = 1; i <= 13; i++) {
+                let mId = 'm' + i;
+                let el = document.getElementById('score-' + mId);
+                if (el) {
+                    if (bestScores[mId]) {
+                        el.innerText = `最高: ${bestScores[mId].correct}/5 (${bestScores[mId].time.toFixed(1)}s)`;
+                        if (bestScores[mId].correct === 5) {
+                            el.classList.add('text-green-600', 'font-bold');
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 電卓ロジック ---
+        let calcValue = '0';
+        let calcOp = null;
+        let calcPrev = null;
+        let calcNewNumber = true;
+
+        function updateCalcDisplay() {
+            // 文字列が長すぎる場合は切り詰めるなどの処理
+            let displayStr = calcValue;
+            if (displayStr.length > 12) {
+                displayStr = displayStr.substring(0, 12);
+            }
+            document.getElementById('calc-display').innerText = displayStr;
+        }
+
+        function calcPress(key) {
+            if (/[0-9\.]/.test(key)) {
+                if (calcNewNumber) {
+                    calcValue = key === '.' ? '0.' : key;
+                    calcNewNumber = false;
+                } else {
+                    if (key === '.' && calcValue.includes('.')) return;
+                    if (calcValue === '0' && key !== '.') calcValue = key;
+                    else calcValue += key;
+                }
+            } else if (['+', '-', '*', '/'].includes(key)) {
+                if (calcOp && !calcNewNumber) {
+                    calcCalculate();
+                }
+                calcPrev = parseFloat(calcValue);
+                calcOp = key;
+                calcNewNumber = true;
+            } else if (key === '=') {
+                if (calcOp && !calcNewNumber) {
+                    calcCalculate();
+                    calcOp = null;
+                }
+            } else if (key === 'C') {
+                calcValue = '0';
+                calcOp = null;
+                calcPrev = null;
+                calcNewNumber = true;
+            } else if (key === 'CE') {
+                calcValue = '0';
+                calcNewNumber = true;
+            }
+            updateCalcDisplay();
+        }
+
+        function calcCalculate() {
+            let current = parseFloat(calcValue);
+            if (isNaN(calcPrev) || isNaN(current)) return;
+            let res = 0;
+            switch(calcOp) {
+                case '+': res = calcPrev + current; break;
+                case '-': res = calcPrev - current; break;
+                case '*': res = calcPrev * current; break;
+                case '/': res = calcPrev / current; break;
+            }
+            // JavaScriptの浮動小数点誤差を軽減するため、適度に切り捨てて文字列化
+            calcValue = String(Number(res.toPrecision(12)));
+            calcPrev = res;
+            calcNewNumber = true;
+        }
+
+        function toggleCalc() {
+            const p = document.getElementById('calc-panel');
+            p.classList.toggle('hidden');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Optional setup
+        });
+
+    </script>
+</body>
+</html>
